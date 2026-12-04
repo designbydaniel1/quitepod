@@ -61,7 +61,7 @@ h1, h2, p { margin: 0; }
 
 .icon-btn { width: 44px; height: 44px; border-radius: 22px; background: var(--fill); color: var(--text); display: flex; align-items: center; justify-content: center; flex: none; }
 .icon-btn.glass { background: var(--glass); }
-.pill { height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; }
+.pill { white-space: nowrap; height: 44px; padding: 0 18px; border-radius: 22px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 700; }
 .pill.solid { background: var(--accent); color: #FFF; }
 .pill.white { background: #FFF; color: #3D3AB0; }
 .pill.ghost { background: rgba(255, 255, 255, 0.18); color: #FFF; font-weight: 600; }
@@ -247,3 +247,7 @@ input[type=range].scrub::-moz-range-thumb { width: 16px; height: 16px; border: 0
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .maker-card { margin-top: 12px; color: inherit; text-decoration: none; }
 .maker-icon { background: var(--text); color: var(--bg); font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+.maker-card.top { margin-top: 4px; margin-bottom: 6px; }
+.mini-skip { width: 44px; height: 44px; }
+.mini-skip b { font-size: 9px; top: 16px; }
+@media (max-height: 700px) { .sheet .art { width: min(220px, 56vw); } .sheet { gap: 12px; } }

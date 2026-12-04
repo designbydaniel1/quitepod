@@ -39,8 +39,7 @@
   const searchShows = (term) => {
     if (V.demo) return Promise.resolve(sampleSearch(term));
     return jsonp('https://itunes.apple.com/search?media=podcast&entity=podcast&limit=25&term=' + encodeURIComponent(term))
-      .then((d) => (d.results || []).filter((r) => r.collectionId).map(toShow))
-      .catch(() => { V.demo = true; return sampleSearch(term); });
+      .then((d) => (d.results || []).filter((r) => r.collectionId).map(toShow));
   };
   const loadEpisodes = (show, force) => {
     if (show.sample) { EP[show.id] = { t: Date.now(), list: SAMPLE.episodes[show.id] || [] }; return Promise.resolve(EP[show.id].list); }
@@ -119,7 +118,7 @@
   };
   const showResults = () => {
     if (V.searching && !V.results) return '<div class="spinner" role="status" aria-label="Searching"></div>';
-    if (V.searchErr) return `<div class="empty"><p>Couldn’t reach the podcast directory. Check your connection and try again.</p></div>`;
+    if (V.searchErr) return `<div class="empty"><p>Couldn’t reach the podcast directory. Check your connection and try again.</p><button class="pill solid" data-act="retrySearch">Try again</button></div>`;
     if (!V.results) return '';
     if (!V.results.length) return V.demo
       ? `<div class="empty"><p>“${esc(V.q)}” isn’t in the sample shows. This preview can’t reach the real podcast directory, so only sample shows can be found. Try one of these:</p>${sampleIdeas()}</div>`
@@ -211,6 +210,7 @@
         : `<div class="empty"><span class="empty-ico">${I.bookmark(false, 28)}</span><h2>Nothing saved yet</h2><p>Tap Save in the player to keep an episode for later.</p></div>`}`;
   };
   const settings = () => `<div class="head"><h1 class="title">Settings</h1></div>
+      <a class="feedback-card maker-card top" href="https://designbydaniel.com" target="_blank" rel="noopener"><span class="feedback-icon maker-icon">D</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">App Design by Daniel</span><span class="row-meta" style="white-space:normal">designbydaniel.com</span></span><span style="color:var(--chevron)">${I.chev}</span></a>
       <p class="label">Appearance</p><div class="group"><div class="group-row" style="display:block"><div class="seg three" role="tablist" aria-label="Appearance">${[['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) =>
         `<button role="tab" aria-selected="${S.theme === k}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div></div>
       <p class="label">Listening</p><div class="group">
@@ -220,7 +220,6 @@
         <button class="group-row" data-act="notify" role="switch" aria-checked="${S.notify}"><span class="grow">New episodes<small>From the shows you follow</small></span><span class="switch" aria-checked="${S.notify}"></span></button></div>
       <p class="foot-note">Off unless you turn it on. At most one a day, never at night.</p>
       <button class="feedback-card" data-act="feedback"><span class="feedback-icon">${I.chat}</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">Send us feedback</span><span class="row-meta" style="white-space:normal">Ideas, bugs, a show that won’t load</span></span><span style="color:var(--chevron)">${I.chev}</span></button>
-      <a class="feedback-card maker-card" href="https://designbydaniel.com" target="_blank" rel="noopener"><span class="feedback-icon maker-icon">D</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">App Design by Daniel</span><span class="row-meta" style="white-space:normal">designbydaniel.com</span></span><span style="color:var(--chevron)">${I.chev}</span></a>
       <p class="app-foot">QuietPod 0.2 · No ads, no tracking</p>`;
 
   const showPage = () => {
@@ -233,7 +232,7 @@
           <div class="show-actions">${!pre && list && list.length ? `<button class="pill solid" data-act="playOpen" data-arg="${esc(list[0].id)}">${I.play(16)}Play latest</button>` : ''}
             <button class="pill ${on ? 'fill' : 'solid'}" style="min-width:140px" data-act="toggleShow" data-arg="${esc(s.id)}" aria-pressed="${on}">${on ? I.check(16) + 'Following' : I.plus(16) + 'Add show'}</button></div></div>
         <div class="sec-head"><h2 class="h2">${pre ? 'Latest episodes' : 'Episodes'}</h2></div>
-        ${list ? (list.length ? list.slice(0, pre ? 5 : 60).map((e) => epRow(e, false, pre)).join('') : '<div class="empty"><p>This show has no episodes we can play.</p></div>') : '<div class="spinner" role="status" aria-label="Loading episodes"></div>'}
+        ${list ? (list.length ? list.slice(0, pre ? 5 : 60).map((e) => epRow(e, false, pre)).join('') : '<div class="empty"><p>This show has no episodes we can play.</p></div>') : (V.loading[s.id] ? '<div class="spinner" role="status" aria-label="Loading episodes"></div>' : `<div class="empty"><p>Couldn’t load episodes. Check your connection.</p><button class="pill solid" data-act="openShow" data-arg="${esc(s.id)}">Try again</button></div>`)}
       </div></section>`;
   };
 
@@ -249,7 +248,7 @@
     return `<div class="mini ${miniShown ? '' : 'anim'}"><button class="mini-open" data-act="openPlayer" aria-label="Open player">${cover(artOf(e), 44)}
       <span class="mini-title">${esc(e.title)}</span></button>
       <button class="icon-btn" data-act="toggle" aria-label="${V.playing ? 'Pause' : 'Play'}">${V.playing ? I.pause(22) : I.play(22)}</button>
-      <button class="icon-btn" data-act="skip" data-arg="30" aria-label="Forward 30 seconds">${I.fwd.replace(/34/g, '26')}</button>
+      <button class="icon-btn p-skip mini-skip" data-act="skip" data-arg="30" aria-label="Forward 30 seconds">${I.fwd.replace(/34/g, '30')}<b>30</b></button>
       <span class="mini-progress" id="mini-p" style="width:${p * 100}%"></span></div>`;
   };
   const SLEEP = ['Off', '15m', '30m', 'End'];
@@ -349,6 +348,7 @@
   const A = {
     finish: () => { S.onboarded = true; V.step = null; V.show = null; V.tab = 'feed'; V.q = ''; V.results = null; persist(); render(); refreshAll(); },
     idea: (t) => { remember(t); if (!V.step && V.scope === 'episodes') V.scope = 'all'; V.q = t; runSearch(t); render(); },
+    retrySearch: () => runSearch(V.q),
     clearQ: () => { runSearch(''); if (!V.step) render(); const q = document.getElementById('q'); if (q) q.focus(); },
     clearRecent: () => { S.recent = []; persist(); render(); },
     scope: (k) => { V.scope = k; render(); if (V.q.trim() && k !== 'episodes' && !V.results) runSearch(V.q); },
@@ -358,7 +358,7 @@
       else { S.shows = [...S.shows, s]; loadEpisodes(s).then(() => render()).catch(() => {}); if (!V.step) toast('Added to your feed'); }
       persist(); render();
     },
-    openShow: (id) => { const s = lookupShow(id); if (!s) return; V.show = s; render(); loadEpisodes(s).then(() => { if (isAdded(s.id)) { markSeen(s); persist(); } render(); }).catch(() => render()); },
+    openShow: (id) => { const s = lookupShow(id); if (!s) return; V.show = s; const pr = loadEpisodes(s); render(); pr.then(() => { if (isAdded(s.id)) { markSeen(s); persist(); } render(); }).catch(() => render()); },
     closeShow: () => { V.show = null; render(); },
     tab: (k) => { V.tab = k; V.show = null; render(); },
     goFind: (scope) => { V.tab = 'add'; V.show = null; V.scope = scope || 'all'; render(); setTimeout(() => { const q = document.getElementById('q'); if (q && !V.q && matchMedia('(pointer: fine)').matches) q.focus(); }, 50); },
@@ -432,6 +432,10 @@
   // If a real episode can't load (offline preview), keep the design usable with the stand-in player.
   real.addEventListener('error', () => {
     const e = findEp(S.current); if (!e || media !== real || !real.src) return;
+    // Some feeds only serve plain http: try the original address once before giving up.
+    if (/^http:/.test(e.audio) && real.src.startsWith('https:')) { const at = real.currentTime; real.src = e.audio; real.addEventListener('loadedmetadata', function once() { real.currentTime = at; real.removeEventListener('loadedmetadata', once); }); real.play().catch(() => {}); return; }
+    const show = showById(e.showId);
+    if (!window.QP_PREVIEW && !(show && show.sample)) { real.removeAttribute('src'); V.playing = false; toast('Couldn’t play this episode. Try again in a moment.'); return; }
     const start = S.positions[e.id] || 0; real.removeAttribute('src'); media = sim; sim.load('sim:' + e.id, e.dur); sim.playbackRate = S.rate;
     sim.addEventListener('loadedmetadata', function once() { sim.currentTime = start; sim.removeEventListener('loadedmetadata', once); sim.play(); });
   });
@@ -444,7 +448,7 @@
     const keep = new Set([id, ...Object.keys(S.positions)]); Object.keys(S.started).forEach((k) => { if (!keep.has(k)) delete S.started[k]; });
     S.finished = S.finished.filter((x) => x !== id);
     const start = S.positions[id] || 0;
-    if (e.audio) { media = real; real.src = e.audio; } else { media = sim; sim.load('sim:' + id, e.dur); }
+    if (e.audio) { media = real; real.src = e.audio.replace(/^http:/, 'https:'); } else { media = sim; sim.load('sim:' + id, e.dur); }
     media.playbackRate = S.rate;
     if (start) media.addEventListener('loadedmetadata', function once() { media.currentTime = start; media.removeEventListener('loadedmetadata', once); });
     media.play().catch(() => {});
