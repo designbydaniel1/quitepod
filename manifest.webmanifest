@@ -1,10 +1,11 @@
 {
-  "name": "QuietPod",
-  "short_name": "QuietPod",
+  "name": "SimplePod",
+  "short_name": "SimplePod",
   "description": "Just your podcasts. No ads, no noise.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#F8F6F1",
   "theme_color": "#4F4CC9",
   "icons": [

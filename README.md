@@ -1,4 +1,4 @@
-# QuietPod
+# SimplePod
 
 Just your podcasts. No ads, no noise.
 
