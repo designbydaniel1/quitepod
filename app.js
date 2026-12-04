@@ -1,10 +1,12 @@
-// QuietPod: pick your shows, then just listen. No ads, no noise.
+// SimplePod: pick your shows, then just listen. No ads, no noise.
 // Plain JavaScript with no build step. Shows and episodes come from the free Apple Podcasts directory.
 // Where the directory can't be reached (an offline preview), sample shows from sample.js stand in.
 // Everything you pick and play is kept in this browser only.
 (() => {
   const app = document.getElementById('app');
-  const KEY = 'quietpod', EP_KEY = 'quietpod-episodes', STALE = 30 * 60 * 1000;
+  const KEY = 'simplepod', EP_KEY = 'simplepod-episodes', STALE = 30 * 60 * 1000;
+  // The app used to be called QuietPod: carry over anything saved under the old name.
+  try { [['quietpod', KEY], ['quietpod-episodes', EP_KEY]].forEach(([o, n]) => { const v = localStorage.getItem(o); if (v && !localStorage.getItem(n)) localStorage.setItem(n, v); if (v) localStorage.removeItem(o); }); } catch (e) { /* storage blocked */ }
   const SAMPLE = window.QP_SAMPLE || { shows: [], episodes: {} };
 
   // ---------- Saved state ----------
@@ -108,7 +110,7 @@
   const IDEAS = [...(window.QP_PREVIEW ? ['Hashevaynu'] : []), 'News', 'Comedy', 'True crime', 'Technology', 'History', 'Business', 'Health', 'Sports', 'Science', 'Kids'];
   const sampleIdeas = () => `<div class="chips" style="justify-content:center">${['Hashevaynu', 'History', 'Comedy', 'Science', 'Kids'].map((t) => `<button class="chip" data-act="idea" data-arg="${t}">${t}</button>`).join('')}</div>`;
   const ideas = () => `<div class="chips">${IDEAS.map((t) => `<button class="chip" data-act="idea" data-arg="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
-  const BROWSE = [['News', '#0F172A'], ['Comedy', '#D97706'], ['True crime', '#334155'], ['Technology', '#15803D'], ['History', '#C2410C'], ['Science', '#BE185D'], ['Business', '#0E7490'], ['Kids', '#7C3AED']];
+  const BROWSE = [['News', '#0F172A'], ['Comedy', '#B45309'], ['True crime', '#334155'], ['Technology', '#15803D'], ['History', '#C2410C'], ['Science', '#BE185D'], ['Business', '#0E7490'], ['Kids', '#7C3AED']];
 
   const showRow = (s) => {
     const on = isAdded(s.id);
@@ -142,10 +144,10 @@
     const n = S.shows.length;
     return `<section class="welcome ${fx('welcome')}">
       <div class="welcome-top"><img class="logo" src="${ICON}" alt="">
-        <div><h1>Welcome to QuietPod</h1><p class="sub" style="font-size:16px;margin-top:6px">Search for the podcasts you love and add them. No ads, no noise.</p></div>
+        <div><h1>Welcome to SimplePod</h1><p class="sub" style="font-size:16px;margin-top:6px">Search for the podcasts you love and add them. No ads, no noise.</p></div>
         ${searchField('Show name, host or topic')}${V.q ? '' : ideas()}</div>
-      <div class="welcome-list" id="results">${V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once QuietPod is online.</p>' : ''}${showResults()}</div>
-      <div class="welcome-foot">${n ? `<div class="picked" aria-label="Your shows">${S.shows.map((s) => cover(s.art, 34)).join('')}</div>` : ''}
+      <div class="welcome-list" id="results">${V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once SimplePod is online.</p>' : ''}${showResults()}</div>
+      <div class="welcome-foot">${n ? `<div class="picked" aria-hidden="true">${S.shows.map((s) => cover(s.art, 34)).join('')}</div>` : ''}
         <button class="pill solid big" data-act="finish" ${n ? '' : 'disabled'}>${n ? `Continue with ${n} show${n > 1 ? 's' : ''}` : 'Add a show to continue'}</button></div></section>`;
   };
 
@@ -160,18 +162,18 @@
     const hero = eps.find((e) => !S.finished.includes(e.id)) || eps[0], hs = showById(hero.showId) || {};
     const cont = Object.keys(S.positions).filter((id) => !S.finished.includes(id) && S.started[id] && S.positions[id] > 20).map((id) => S.started[id]).slice(0, 10);
     const heroPlaying = S.current === hero.id && V.playing;
-    return header + `
+    return header + `<div class="feed-top ${cont.length ? 'has-cont' : ''}">
       <div class="hero"><div class="hero-top">${cover(artOf(hero), 84)}<div style="min-width:0"><p class="hero-kicker">Newest · ${esc(hs.name || '')}</p><p class="hero-title">${esc(hero.title)}</p></div></div>
         <div class="hero-actions"><button class="pill white" data-act="playOpen" data-arg="${esc(hero.id)}">${heroPlaying ? I.pause(16) : I.play(16)}${heroPlaying ? 'Pause' : S.positions[hero.id] ? 'Resume' : 'Play'}</button>
           <span class="meta">${esc(day(hero.date))} · ${esc(mins(hero.dur || 60))}</span></div></div>
-      ${cont.length ? `<div class="sec-head"><h2 class="h2">Continue listening</h2></div><div class="hscroll">${cont.map((e) => {
+      ${cont.length ? `<div class="feed-cont"><div class="sec-head"><h2 class="h2">Continue listening</h2></div><div class="hscroll">${cont.map((e) => {
         const p = e.dur ? Math.min(100, (S.positions[e.id] || 0) / e.dur * 100) : 0;
-        return `<button class="cont" data-act="playOpen" data-arg="${esc(e.id)}">${cover(artOf(e), 52)}<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span class="cont-title">${esc(e.title)}</span><span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>` : ''}
+        return `<button class="cont" data-act="playOpen" data-arg="${esc(e.id)}">${cover(artOf(e), 52)}<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span class="cont-title">${esc(e.title)}</span><span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div></div>` : ''}</div>
       <div class="sec-head"><h2 class="h2">Your shows</h2><button class="link" data-act="tab" data-arg="series">See all</button></div>
       <div class="hscroll">${S.shows.map((s) => { const n = newCount(s); return `<button class="tile" data-act="openShow" data-arg="${esc(s.id)}"><span class="cover" style="background-image:url(&quot;${esc(s.art)}&quot;)">${n ? `<span class="badge">${n > 9 ? '9+' : n} new</span>` : ''}</span><span class="tile-name">${esc(s.name)}</span></button>`; }).join('')}
         <button class="tile" data-act="goFind" data-arg="shows"><span class="cover add-cover">${I.plus(30)}Add a show</span></button></div>
       <div class="sec-head"><h2 class="h2">Latest</h2></div>
-      ${eps.filter((e) => e.id !== hero.id).slice(0, 60).map((e) => epRow(e)).join('')}`;
+      <div class="cols">${eps.filter((e) => e.id !== hero.id).slice(0, 60).map((e) => epRow(e)).join('')}</div>`;
   };
   const series = () => `<div class="head"><h1 class="title">Series</h1>${headBtns()}</div>
       <p class="pad sub" style="margin:0 0 16px">${S.shows.length ? `${S.shows.length} show${S.shows.length > 1 ? 's' : ''} you follow` : 'Shows you add appear here'}</p>
@@ -184,43 +186,42 @@
     if (!hasQ) {
       body = `${S.recent.length ? `<div class="sec-head" style="margin-top:4px"><h2 class="h2">Recent</h2><button class="link" data-act="clearRecent">Clear</button></div>
         ${S.recent.map((r) => `<button class="recent" data-act="idea" data-arg="${esc(r)}">${I.clock(18)}${esc(r)}</button>`).join('')}` : ''}
-        ${V.demo ? '<p class="demo-note" style="padding-top:0">Preview: only sample shows can be found here. Real search works once QuietPod is online.</p>' : ''}
+        ${V.demo ? '<p class="demo-note" style="padding-top:0">Preview: only sample shows can be found here. Real search works once SimplePod is online.</p>' : ''}
         <div class="sec-head"><h2 class="h2">Browse</h2></div>
         <div class="browse">${BROWSE.map(([t, c]) => `<button class="browse-tile" style="background:${c}" data-act="idea" data-arg="${esc(t)}">${I.headphones(28)}${esc(t)}</button>`).join('')}</div>`;
     } else if (V.scope === 'episodes') {
       body = eps.length ? eps.map((e) => epRow(e)).join('') : `<div class="empty"><p>No episodes of your shows match “${esc(V.q)}”.</p></div>`;
     } else {
-      const shows = `${V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once QuietPod is online.</p>' : ''}${showResults()}`;
+      const shows = `${V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once SimplePod is online.</p>' : ''}${showResults()}`;
       body = V.scope === 'shows' ? shows : `<div class="sec-head" style="margin-top:4px"><h2 class="h2">Shows</h2></div>${shows}
         ${eps.length ? `<div class="sec-head"><h2 class="h2">Episodes of your shows</h2></div>${eps.slice(0, 10).map((e) => epRow(e)).join('')}` : ''}`;
     }
-    return `<div id="results">${body}</div>`;
+    return `<div id="results" class="cols">${body}</div>`;
   };
-  const findChrome = () => `<div class="scope-bar"><div class="scope glass" role="tablist" aria-label="Search in">${[['all', 'All'], ['shows', 'Shows'], ['episodes', 'Episodes']].map(([k, l]) =>
-      `<button role="tab" aria-selected="${V.scope === k}" data-act="scope" data-arg="${k}">${l}</button>`).join('')}</div></div>
+  const findChrome = () => `<div class="scope-bar"><div class="scope glass" role="group" aria-label="Search in">${[['all', 'All'], ['shows', 'Shows'], ['episodes', 'Episodes']].map(([k, l]) =>
+      `<button aria-pressed="${V.scope === k}" data-act="scope" data-arg="${k}">${l}</button>`).join('')}</div></div>
     <div class="dock">${searchField(V.scope === 'episodes' ? 'Search your episodes' : 'Find a podcast to add')}</div>`;
 
   const saved = () => {
     const list = V.savedTab === 'next' ? upNext() : S.saved;
     return `<div class="head"><h1 class="title">Saved</h1>${headBtns()}</div>
-      <div class="seg" role="tablist" aria-label="Saved lists">${[['next', 'Up Next'], ['saved', 'Saved']].map(([k, l]) => `<button role="tab" aria-selected="${V.savedTab === k}" data-act="savedTab" data-arg="${k}">${l}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Saved lists">${[['next', 'Up Next'], ['saved', 'Saved']].map(([k, l]) => `<button aria-pressed="${V.savedTab === k}" data-act="savedTab" data-arg="${k}">${l}</button>`).join('')}</div>
       ${V.savedTab === 'next' ? `<p class="hint">${S.autoNext ? 'New episodes from your shows. The next one plays when the current one ends.' : 'New episodes from your shows. Turn on “Play next automatically” in Settings to keep listening.'}</p>` : ''}
-      ${list.length ? list.map((e) => epRow(e)).join('') : V.savedTab === 'next'
+      ${list.length ? `<div class="cols">${list.map((e) => epRow(e)).join('')}</div>` : V.savedTab === 'next'
         ? `<div class="empty"><span class="empty-ico">${I.headphones()}</span><h2>You’re all caught up</h2><p>New episodes from your shows land here.</p></div>`
         : `<div class="empty"><span class="empty-ico">${I.bookmark(false, 28)}</span><h2>Nothing saved yet</h2><p>Tap Save in the player to keep an episode for later.</p></div>`}`;
   };
   const settings = () => `<div class="head"><h1 class="title">Settings</h1></div>
       <a class="feedback-card maker-card top" href="https://designbydaniel.com" target="_blank" rel="noopener"><span class="feedback-icon maker-icon">D</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">App Design by Daniel</span><span class="row-meta" style="white-space:normal">designbydaniel.com</span></span><span style="color:var(--chevron)">${I.chev}</span></a>
-      <p class="label">Appearance</p><div class="group"><div class="group-row" style="display:block"><div class="seg three" role="tablist" aria-label="Appearance">${[['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) =>
-        `<button role="tab" aria-selected="${S.theme === k}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div></div>
+      <div class="set-cols"><div><p class="label">Appearance</p><div class="group"><div class="group-row" style="display:block"><div class="seg three" role="group" aria-label="Appearance">${[['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) =>
+        `<button aria-pressed="${S.theme === k}" data-act="theme" data-arg="${k}">${l}</button>`).join('')}</div></div></div>
       <p class="label">Listening</p><div class="group">
-        <button class="group-row" data-act="autoNext" role="switch" aria-checked="${S.autoNext}"><span class="grow">Play next automatically<small>Plays the next episode in Up Next</small></span><span class="switch" aria-checked="${S.autoNext}"></span></button>
-</div>
-      <p class="label">Notifications</p><div class="group">
-        <button class="group-row" data-act="notify" role="switch" aria-checked="${S.notify}"><span class="grow">New episodes<small>From the shows you follow</small></span><span class="switch" aria-checked="${S.notify}"></span></button></div>
+        <button class="group-row" data-act="autoNext" role="switch" aria-checked="${S.autoNext}"><span class="grow">Play next automatically<small>Plays the next episode in Up Next</small></span><span class="switch" data-on="${S.autoNext}" aria-hidden="true"></span></button></div></div>
+      <div><p class="label">Notifications</p><div class="group">
+        <button class="group-row" data-act="notify" role="switch" aria-checked="${S.notify}"><span class="grow">New episodes<small>From the shows you follow</small></span><span class="switch" data-on="${S.notify}" aria-hidden="true"></span></button></div>
       <p class="foot-note">Off unless you turn it on. At most one a day, never at night.</p>
-      <button class="feedback-card" data-act="feedback"><span class="feedback-icon">${I.chat}</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">Send us feedback</span><span class="row-meta" style="white-space:normal">Ideas, bugs, a show that won’t load</span></span><span style="color:var(--chevron)">${I.chev}</span></button>
-      <p class="app-foot">QuietPod 0.2 · No ads, no tracking</p>`;
+      <button class="feedback-card" data-act="feedback"><span class="feedback-icon">${I.chat}</span><span class="grow" style="flex:1"><span style="display:block;font-weight:600">Send us feedback</span><span class="row-meta" style="white-space:normal">Ideas, bugs, a show that won’t load</span></span><span style="color:var(--chevron)">${I.chev}</span></button></div></div>
+      <p class="app-foot">SimplePod 0.2 · No ads, no tracking</p>`;
 
   const showPage = () => {
     const s = V.show, on = isAdded(s.id), list = EP[s.id] ? EP[s.id].list : null, pre = !!V.step;
@@ -232,7 +233,7 @@
           <div class="show-actions">${!pre && list && list.length ? `<button class="pill solid" data-act="playOpen" data-arg="${esc(list[0].id)}">${I.play(16)}Play latest</button>` : ''}
             <button class="pill ${on ? 'fill' : 'solid'}" style="min-width:140px" data-act="toggleShow" data-arg="${esc(s.id)}" aria-pressed="${on}">${on ? I.check(16) + 'Following' : I.plus(16) + 'Add show'}</button></div></div>
         <div class="sec-head"><h2 class="h2">${pre ? 'Latest episodes' : 'Episodes'}</h2></div>
-        ${list ? (list.length ? list.slice(0, pre ? 5 : 60).map((e) => epRow(e, false, pre)).join('') : '<div class="empty"><p>This show has no episodes we can play.</p></div>') : (V.loading[s.id] ? '<div class="spinner" role="status" aria-label="Loading episodes"></div>' : `<div class="empty"><p>Couldn’t load episodes. Check your connection.</p><button class="pill solid" data-act="openShow" data-arg="${esc(s.id)}">Try again</button></div>`)}
+        ${list ? (list.length ? `<div class="cols">${list.slice(0, pre ? 5 : 60).map((e) => epRow(e, false, pre)).join('')}</div>` : '<div class="empty"><p>This show has no episodes we can play.</p></div>') : (V.loading[s.id] ? '<div class="spinner" role="status" aria-label="Loading episodes"></div>' : `<div class="empty"><p>Couldn’t load episodes. Check your connection.</p><button class="pill solid" data-act="openShow" data-arg="${esc(s.id)}">Try again</button></div>`)}
       </div></section>`;
   };
 
@@ -240,7 +241,7 @@
   const tabbar = () => `<nav class="tabbar" aria-label="Tabs">${TABS.map(([k, l, ic]) => {
       const cur = V.tab === k && !V.show;
       return k === 'add' ? `<button class="tab tab-add" data-act="goFind" data-arg="shows" aria-label="Add a show" ${cur ? 'aria-current="page"' : ''}><span class="plus">${I.plus(22, 2.6)}</span></button>`
-        : `<button class="tab" data-act="tab" data-arg="${k}" ${cur ? 'aria-current="page"' : ''}>${ic}<span class="tab-label">${l}</span></button>`; }).join('')}</nav>`;
+        : `<button class="tab" data-act="tab" data-arg="${k}" aria-label="${l}" ${cur ? 'aria-current="page"' : ''}>${ic}<span class="tab-label">${l}</span></button>`; }).join('')}</nav>`;
 
   const mini = () => {
     const e = findEp(S.current); if (!e) return '';
@@ -257,11 +258,11 @@
     const show = showById(e.showId) || {}, t = media.currentTime || S.positions[e.id] || 0, d = media.duration || e.dur || 0;
     const isSaved = S.saved.some((x) => x.id === e.id), dl = S.dl[e.id] || 0, nxt = S.autoNext ? upNext()[0] : null;
     return `<div class="sheet-backdrop" data-act="closePlayer"></div>
-      <section class="sheet ${sheetShown ? '' : 'anim'}" id="sheet" role="dialog" aria-label="Now playing"><span class="grabber" aria-hidden="true"></span>
+      <section class="sheet ${sheetShown ? '' : 'anim'}" id="sheet" role="dialog" aria-modal="true" aria-label="Now playing"><span class="grabber" aria-hidden="true"></span>
         <button class="icon-btn sheet-close" data-act="closePlayer" aria-label="Close player">${I.down}</button>
         <span class="cover art ${V.playing ? '' : 'paused'}" style="background-image:url(&quot;${esc(artOf(e))}&quot;)" aria-hidden="true"></span>
-        <div class="p-info"><p class="p-title">${esc(e.title)}</p><button class="p-show" data-act="showFromPlayer" data-arg="${esc(e.showId)}">${esc(show.name || '')}</button></div>
-        <div style="width:100%"><input class="scrub" id="scrub" type="range" min="0" max="${Math.max(1, Math.floor(d))}" value="${Math.floor(t)}" style="--p:${d ? t / d * 100 : 0}%" aria-label="Position">
+        <div class="p-info"><h2 class="p-title">${esc(e.title)}</h2><button class="p-show" data-act="showFromPlayer" data-arg="${esc(e.showId)}">${esc(show.name || '')}</button></div>
+        <div style="width:100%"><input class="scrub" id="scrub" type="range" min="0" max="${Math.max(1, Math.floor(d))}" value="${Math.floor(t)}" style="--p:${d ? t / d * 100 : 0}%" aria-label="Position" aria-valuetext="${spoken(t)} of ${spoken(d)}">
           <div class="p-times"><span id="t-now">${clock(t)}</span><span id="t-left">-${clock(d - t)}</span></div></div>
         <div class="p-controls"><button class="p-skip" data-act="skip" data-arg="-15" aria-label="Back 15 seconds">${I.rew}<b>15</b></button>
           <button class="p-play" data-act="toggle" aria-label="${V.playing ? 'Pause' : 'Play'}">${V.playing ? I.pause(34) : I.play(34)}</button>
@@ -276,9 +277,9 @@
       </section>`;
   };
   const feedbackSheet = () => `<div class="sheet-backdrop" data-act="closeFeedback"></div>
-    <section class="sheet anim feedback-sheet" role="dialog" aria-label="Send feedback" style="align-items:stretch;touch-action:auto;user-select:auto"><span class="grabber" aria-hidden="true"></span>
+    <section class="sheet anim feedback-sheet" role="dialog" aria-modal="true" aria-label="Send feedback" style="align-items:stretch;touch-action:auto;user-select:auto"><span class="grabber" aria-hidden="true"></span>
       <button class="icon-btn sheet-close" data-act="closeFeedback" aria-label="Close">${I.down}</button>
-      <h2 class="h2" style="margin-top:22px">Send us feedback</h2><p class="sub">What would make QuietPod better?</p>
+      <h2 class="h2" style="margin-top:22px">Send us feedback</h2><p class="sub">What would make SimplePod better?</p>
       <textarea id="fb" placeholder="Type here" aria-label="Your feedback"></textarea>
       <button class="pill solid big" data-act="sendFeedback">Send</button></section>`;
 
@@ -290,6 +291,8 @@
     const scrolls = {}; app.querySelectorAll('[data-key]').forEach((el) => { scrolls[el.dataset.key] = el.scrollTop; });
     const wl = app.querySelector('.welcome-list'), wlTop = wl ? wl.scrollTop : 0;
     const act = document.activeElement, focusQ = act && act.id === 'q', sel = focusQ ? [act.selectionStart, act.selectionEnd] : null;
+    const was = act && act !== document.body && app.contains(act) && !focusQ ? focusKey(act) : null;
+    const screenBefore = lastScreen, dialogBefore = dialogOpen();
     let html;
     if (V.step) html = welcome() + (V.show ? showPage() : '');
     else {
@@ -297,7 +300,7 @@
       html = `<section class="screen ${isFind ? 'find' : ''} ${V.tab === 'settings' ? 'grouped' : ''}"><div class="scroll ${S.current ? 'with-mini' : ''}" data-key="${V.tab}${isFind ? '-' + V.scope : ''}">${body}</div>${isFind ? findChrome() : ''}</section>
         ${V.show ? showPage() : ''}${S.current && !(isFind && !V.show) ? mini() : ''}${tabbar()}${V.playerOpen && S.current ? player() : ''}${V.feedback ? feedbackSheet() : ''}`;
     }
-    if (V.toast) html += `<div class="toast" role="status">${esc(V.toast)}</div>`;
+    if (V.toast) html += `<div class="toast" aria-hidden="true">${esc(V.toast)}</div>`;
     app.innerHTML = html;
     seen = seenNow; seenNow = new Set();
     app.classList.toggle('sheet-up', (V.playerOpen && !!S.current || V.feedback) && !V.step);
@@ -307,11 +310,29 @@
     const wl2 = app.querySelector('.welcome-list'); if (wl2) wl2.scrollTop = wlTop;
     const q = document.getElementById('q');
     if (q && focusQ) { q.focus(); try { q.setSelectionRange(sel[0], sel[1]); } catch (e) { /* type=search */ } }
+    // Everything behind an open sheet is out of reach for keyboard and screen readers.
+    const dlg = app.querySelector('[role=dialog]');
+    if (dlg) app.querySelectorAll(':scope > :not(.sheet):not(.sheet-backdrop):not(.toast)').forEach((el) => el.setAttribute('inert', ''));
+    if (dlg && !dialogBefore) { opener = was; const c = dlg.querySelector('.sheet-close'); if (c) c.focus({ preventScroll: true }); }
+    else if (!dlg && dialogBefore) restoreFocus(opener);
+    else if (screenKey() !== screenBefore && was) { // a new screen: start reading from its heading
+      const top = app.querySelector('.screen.stack') || app.querySelector('.welcome') || app.querySelector('.screen'), h1 = top && top.querySelector('h1');
+      if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } }
+    else if (was) restoreFocus(was);
+    lastScreen = screenKey();
   }
+  let opener = null, lastScreen = '';
+  const focusKey = (el) => { if (el.tagName === 'H1') return 'h1'; const b = el.closest('[data-act], input, textarea, a'); if (!b) return null; return b.id ? '#' + b.id : b.dataset.act ? `[data-act="${b.dataset.act}"]${b.dataset.arg != null ? `[data-arg="${CSS.escape(b.dataset.arg)}"]` : ''}` : null; };
+  const restoreFocus = (k) => { if (!k) return; if (k === 'h1') { const top = app.querySelector('.screen.stack') || app.querySelector('.welcome') || app.querySelector('.screen'), h = top && top.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } return; } try { const dlg = app.querySelector('[role=dialog]'); const el = (dlg || app).querySelector(k); if (el) el.focus({ preventScroll: true }); } catch (e) { /* stale selector */ } };
+  const screenKey = () => V.step ? 'w' + (V.show ? V.show.id : '') : V.tab + (V.show ? '/' + V.show.id : '');
+  const dialogOpen = () => !!app.querySelector('[role=dialog]');
+  const live = document.getElementById('live');
+  const announce = (m) => { if (!live) return; live.textContent = ''; setTimeout(() => { live.textContent = m; }, 60); };
+  const spoken = (sec) => { sec = Math.max(0, Math.floor(sec || 0)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, x = sec % 60; return [h ? h + (h === 1 ? ' hour' : ' hours') : '', m ? m + (m === 1 ? ' minute' : ' minutes') : '', !h && (x || !m) ? x + (x === 1 ? ' second' : ' seconds') : ''].filter(Boolean).join(' '); };
   // Update only the results, so typing never loses focus.
   const renderResults = () => {
     const box = document.getElementById('results');
-    if (box) { if (V.step) box.innerHTML = (V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once QuietPod is online.</p>' : '') + showResults(); else box.outerHTML = find(); }
+    if (box) { if (V.step) box.innerHTML = (V.demo && V.results ? '<p class="demo-note">Preview: only sample shows can be found here. Real search works once SimplePod is online.</p>' : '') + showResults(); else box.outerHTML = find(); }
     const clr = app.querySelector('.search-clear'); if (clr) clr.hidden = !V.q;
   };
 
@@ -324,8 +345,8 @@
     V.searching = true; V.searchErr = false; renderResults();
     const seq = ++searchSeq;
     searchTimer = setTimeout(() => {
-      searchShows(term.trim()).then((r) => { if (seq !== searchSeq) return; V.results = r; V.searching = false; renderResults(); })
-        .catch(() => { if (seq !== searchSeq) return; V.searching = false; V.searchErr = true; renderResults(); });
+      searchShows(term.trim()).then((r) => { if (seq !== searchSeq) return; V.results = r; V.searching = false; renderResults(); announce(r.length ? `${r.length} show${r.length === 1 ? '' : 's'} found` : 'No shows found'); })
+        .catch(() => { if (seq !== searchSeq) return; V.searching = false; V.searchErr = true; renderResults(); announce('Couldn’t reach the podcast directory'); });
     }, 300);
   };
   const remember = (t) => { t = t.trim(); if (!t) return; S.recent = [t, ...S.recent.filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 6); persist(); };
@@ -334,6 +355,17 @@
     if (ev.target.id === 'scrub') { media.currentTime = +ev.target.value; tick(); }
   });
   app.addEventListener('keydown', (ev) => { if (ev.target.id === 'q' && ev.key === 'Enter') { remember(ev.target.value); ev.target.blur(); } });
+  // Sheets: Escape closes, and Tab stays inside until they close.
+  document.addEventListener('keydown', (ev) => {
+    const dlg = app.querySelector('[role=dialog]'); if (!dlg) return;
+    if (ev.key === 'Escape') { ev.preventDefault(); if (V.feedback) A.closeFeedback(); else A.closePlayer(); return; }
+    if (ev.key !== 'Tab') return;
+    const f = [...dlg.querySelectorAll('button:not([disabled]), input, textarea, a[href]')].filter((el) => el.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (ev.shiftKey && (document.activeElement === first || !dlg.contains(document.activeElement))) { ev.preventDefault(); last.focus(); }
+    else if (!ev.shiftKey && (document.activeElement === last || !dlg.contains(document.activeElement))) { ev.preventDefault(); first.focus(); }
+  });
   // Keep the docked search field just above the on-screen keyboard.
   if (window.visualViewport) {
     const kb = () => { const h = window.innerHeight - visualViewport.height - visualViewport.offsetTop;
@@ -342,7 +374,7 @@
   }
 
   // ---------- Actions ----------
-  const toast = (m) => { V.toast = m; render(); clearTimeout(toast.t); toast.t = setTimeout(() => { V.toast = ''; render(); }, 2000); };
+  const toast = (m) => { V.toast = m; announce(m); render(); clearTimeout(toast.t); toast.t = setTimeout(() => { V.toast = ''; render(); }, 2000); };
   const lookupShow = (id) => showById(id) || (V.results || []).find((s) => s.id === id);
   const markSeen = (s) => { const l = epsOf(s.id); if (l.length) S.seen[s.id] = l[0].date; };
   const A = {
@@ -413,7 +445,7 @@
     if (Date.now() - lastSave > 5000 && t > 0) { S.positions[e.id] = Math.floor(t); lastSave = Date.now(); persist(); }
     const mp = document.getElementById('mini-p'); if (mp && d) mp.style.width = (t / d * 100) + '%';
     const sc = document.getElementById('scrub');
-    if (sc) { if (document.activeElement !== sc) sc.value = Math.floor(t); sc.max = Math.max(1, Math.floor(d)); sc.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'); }
+    if (sc) { if (document.activeElement !== sc) sc.value = Math.floor(t); sc.setAttribute('aria-valuetext', `${spoken(t)} of ${spoken(d)}`); sc.max = Math.max(1, Math.floor(d)); sc.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'); }
     const n = document.getElementById('t-now'), l = document.getElementById('t-left');
     if (n) n.textContent = clock(t); if (l) l.textContent = '-' + clock(d - t);
   };
